@@ -1,0 +1,38 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "str_v.h"
+
+void print_str_v(str_v s) {
+	for (int i = 0; i < s.len; i++) {
+		putchar(s.start[i]);
+	}
+}
+
+void dbg_str_v(str_v s) {
+	printf("len: %ld, \"", s.len);
+	print_str_v(s);
+	printf("\"");
+}
+
+str_v num_to_str_v(uint64_t num) {
+	str_v out;
+	out.start = (char *) malloc(30);
+	snprintf(out.start, 30, "%ld", num);
+	out.start = realloc(out.start, strlen(out.start));
+	out.len = strlen(out.start);
+
+	return out;
+}
+
+str_v str_to_str_v(char *in) {
+	str_v out;
+	out.len = strlen(in);
+	out.start = (char *) malloc(out.len);
+
+	memcpy(out.start, in, out.len);
+
+	return out;
+}
