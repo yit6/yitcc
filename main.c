@@ -2,20 +2,30 @@
 #include <stdlib.h>
 
 #include "tokenize.h"
+#include "token_d_arr.h"
 #include "str_v.h"
 
 int main(int argc, char **argv) {
-	str_v sv = str_to_str_v("[");
 
-	dbg_str_v(sv);
-	printf("\n");
+	if (argc < 2) {
+		fprintf(stderr, "No file provided");
+		exit(1);
+	}
 
-	struct token t = parse_str_v(sv);
-	free(sv.start);
+	FILE *fp = fopen(argv[1], "r");
+	if (!fp) {
+		fprintf(stderr, "Failed to open file \"%s\"", argv[1]);
+		exit(1);
+	}
 
-	sv = stringify_token(t);
-	print_str_v(sv);
-	printf("\n");
+	fseek(fp, 0, SEEK_END);
+	uint64_t f_len = ftell(fp);
+	rewind(fp);
 
-	free(sv.start);
+	char *file_data = (char *) malloc(f_len);
+	fread(file_data, f_len, 1, fp);
+	fclose(fp);
+
+	tokenize_buffer(file_data, f_len);
+	free(file_data);
 }

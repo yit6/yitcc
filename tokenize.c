@@ -4,127 +4,355 @@
 #include <ctype.h>
 
 #include "tokenize.h"
+#include "token_d_arr.h"
 #include "str_v.h"
 
-struct token parse_str_v(str_v s) {
+struct {
+	char *symbol_str;
+	symbol_type symbol_type;
+} symbol_table[] = {
+	{ "<<=", LEFT_SHIFT_ASSIGN  },
+	{ ">>=", RIGHT_SHIFT_ASSIGN },
+	{ "->",  INDIRECT_ACCESS    },
+	{ "++",  INCREMENT          },
+	{ "--",  DECREMENT          },
+	{ "<<",  LEFT_SHIFT         },
+	{ ">>",  RIGHT_SHIFT        },
+	{ ">=",  GREATER_EQUAL      },
+	{ "<=",  LESS_EQUAL         },
+	{ "==",  EQUAL              },
+	{ "!=",  NOT_EQUAL          },
+	{ "&&",  LOGICAL_AND        },
+	{ "||",  LOGICAL_OR         },
+	{ "*=",  MUL_ASSIGN         },
+	{ "/=",  DIV_ASSIGN         },
+	{ "+=",  ADD_ASSIGN         },
+	{ "-=",  SUB_ASSIGN         },
+	{ "%=",  MOD_ASSIGN         },
+	{ "&=",  BITWISE_AND_ASSIGN },
+	{ "|=",  BITWISE_OR_ASSIGN  },
+	{ "^=",  BITWISE_XOR_ASSIGN },
+	{ "(",   OPEN_PAREN         },
+	{ ")",   CLOSE_PAREN        },
+	{ "[",   OPEN_SQUARE        },
+	{ "]",   CLOSE_SQUARE       },
+	{ "{",   OPEN_CURLY         },
+	{ "}",   CLOSE_CURLY        },
+	{ ";",   SEMI               },
+	{ ",",   COMA               },
+	{ ".",   DOT                },
+	{ ":",   COLON              },
+	{ "&",   AMPERSAND          },
+	{ "*",   ASTERISK           },
+	{ "+",   PLUS               },
+	{ "-",   MINUS              },
+	{ "!",   EXCLAM             },
+	{ "/",   DIVIDE             },
+	{ "%",   MODULO             },
+	{ ">",   GREATER_THAN       },
+	{ "<",   LESS_THAN          },
+	{ "~",   BITWISE_NOT        },
+	{ "^",   BITWISE_XOR        },
+	{ "|",   BITWISE_OR         },
+	{ "?",   QUESTION           },
+	{ "=",   ASSIGN             },
+};
 
-	struct token t;
+void tokenize_buffer(char *buffer, uint64_t len) {
+	int64_t place = 0;
 
-	if (s.len == 0) {
-		fprintf(stderr, "What?\n");
-		exit(1);
+	token_d_arr arr = create_token_d_arr();
+
+	token t;
+
+	while (place != len) {
+		for (int i = 0; i < 45; i++) {
+			char *symbol_str = symbol_table[i].symbol_str;
+			int symbol_len = strlen(symbol_str);
+			if (strncmp(buffer+place, symbol_str, symbol_len) == 0) {
+				t.type = SYMBOL;
+				t.data.symbol = symbol_table[i].symbol_type;
+				push_token(&arr, t);
+				place += symbol_len-1;
+				break;
+			}
+		}
+
+		place++;
 	}
 
-	switch (s.start[0]) {
-		case '}':
-			t.type = CURLY_CLOSE;
-			return t;
-		case '{':
-			t.type = CURLY_OPEN;
-			return t;
-		case ']':
-			t.type = SQUARE_CLOSE;
-			return t;
-		case '[':
-			t.type = SQUARE_OPEN;
-			return t;
-		case ')':
-			t.type = PAREN_CLOSE;
-			return t;
-		case '(':
-			t.type = PAREN_OPEN;
-			return t;
-		case ';':
-			t.type = SEMI;
-			return t;
+	printf("Tokens (%ld):\n", arr.size);
+	for (int i = 0; i < arr.size; i++) {
+		stringify_token(arr.head[i]);
+		printf("\n");
 	}
+	printf("\n");
 
-	if (isdigit(s.start[0])) {
-		t.type = NUMBER;
-
-		char *buf = malloc(s.len+1);
-		memcpy(buf, s.start, s.len);
-		buf[s.len] = 0;
-
-		t.data.number = atoi(buf);
-
-		free(buf);
-
-		return t;
-	}
-
-	t.type = NAME;
-	t.data.name = s;
-
-	return t;
+	free(arr.head);
 }
 
-str_v stringify_token(struct token t) {
-	str_v out, num_sv;
-
-	switch (t.type) {
-		case CURLY_CLOSE:
-			out = str_to_str_v("CURLY_CLOSE");
+void print_keyword_token(token t) {
+	printf("Keyword: ");
+	switch (t.data.keyword) {
+		case AUTO:
+			printf("AUTO");
 			break;
-		case CURLY_OPEN:
-			out = str_to_str_v("CURLY_OPEN");
+		case DOUBLE:
+			printf("DOUBLE");
 			break;
-		case SQUARE_CLOSE:
-			out = str_to_str_v("SQUARE_CLOSE");
+		case INT:
+			printf("INT");
 			break;
-		case SQUARE_OPEN:
-			out = str_to_str_v("SQUARE_OPEN");
+		case STRUCT:
+			printf("STRUCT");
 			break;
-		case PAREN_CLOSE:
-			out = str_to_str_v("PAREN_CLOSE");
+		case BREAK:
+			printf("BREAK");
 			break;
-		case PAREN_OPEN:
-			out = str_to_str_v("PAREN_OPEN");
+		case ELSE:
+			printf("ELSE");
 			break;
-		case SEMI:
-			out = str_to_str_v("SEMI");
+		case LONG:
+			printf("LONG");
 			break;
-		case NUMBER:
-			num_sv = num_to_str_v(t.data.number);
-			out.start = (char *) malloc(num_sv.len+8);
-			out.len = num_sv.len + 8;
-			memcpy(out.start, "Number: ", 8);
-			memcpy(out.start+8, num_sv.start, num_sv.len);
-
+		case SWITCH:
+			printf("SWITCH");
 			break;
-		case NAME:
-			out.start = malloc(6+t.data.name.len);
-			memcpy(out.start, "Name: ",6);
-			memcpy(out.start+6, t.data.name.start, t.data.name.len);
-			out.len = t.data.name.len+6;
-		case KEYWORD:
-			switch (t.data.keyword) {
-				case ELSE:
-					out.start = (char *) malloc(7+6);
-					memcpy(out.start, "Keyword: else", 7+6);
-					out.len = 7+6;
-					break;
-				case FOR:
-					out.start = (char *) malloc(7+5);
-					memcpy(out.start, "Keyword: for", 7+5);
-					out.len = 7+5;
-					break;
-				case IF:
-					out.start = (char *) malloc(7+4);
-					memcpy(out.start, "Keyword: if", 7+4);
-					out.len = 7+4;
-					break;
-				case WHILE:
-					out.start = (char *) malloc(7+7);
-					memcpy(out.start, "Keyword: while", 7+7);
-					out.len = 7+7;
-					break;
-			}
+		case CASE:
+			printf("CASE");
 			break;
-
-		default:
+		case ENUM:
+			printf("ENUM");
+			break;
+		case REGISTER:
+			printf("REGISTER");
+			break;
+		case TYPEDEF:
+			printf("TYPEDEF");
+			break;
+		case CHAR:
+			printf("CHAR");
+			break;
+		case EXTERN:
+			printf("EXTERN");
+			break;
+		case RETURN:
+			printf("RETURN");
+			break;
+		case UNION:
+			printf("UNION");
+			break;
+		case CONST:
+			printf("CONST");
+			break;
+		case FLOAT:
+			printf("FLOAT");
+			break;
+		case SHORT:
+			printf("SHORT");
+			break;
+		case UNSIGNED:
+			printf("UNSIGNED");
+			break;
+		case CONTINUE:
+			printf("CONTINUE");
+			break;
+		case FOR:
+			printf("FOR");
+			break;
+		case SIGNED:
+			printf("SIGNED");
+			break;
+		case VOID:
+			printf("VOID");
+			break;
+		case DEFAULT:
+			printf("DEFAULT");
+			break;
+		case GOTO:
+			printf("GOTO");
+			break;
+		case SIZEOF:
+			printf("SIZEOF");
+			break;
+		case VOLATILE:
+			printf("VOLATILE");
+			break;
+		case DO:
+			printf("DO");
+			break;
+		case IF:
+			printf("IF");
+			break;
+		case STATIC:
+			printf("STATIC");
+			break;
+		case WHILE:
+			printf("WHILE");
 			break;
 	}
+}
 
-	return out;
+void print_symbol_token(token t) {
+	printf("Symbol: ");
+	switch(t.data.symbol) {
+		case OPEN_PAREN:
+			printf("OPEN_PAREN");
+			break;
+		case CLOSE_PAREN:
+			printf("CLOSE_PAREN");
+			break;
+		case OPEN_SQUARE:
+			printf("OPEN_SQUARE");
+			break;
+		case CLOSE_SQUARE:
+			printf("CLOSE_SQUARE");
+			break;
+		case OPEN_CURLY:
+			printf("OPEN_CURLY");
+			break;
+		case CLOSE_CURLY:
+			printf("CLOSE_CURLY");
+			break;
+		case SEMI:
+			printf("SEMI");
+			break;
+		case COMA:
+			printf("COMA");
+			break;
+		case DOT:
+			printf("DOT");
+			break;
+		case COLON:
+			printf("COLON");
+			break;
+		case INDIRECT_ACCESS:
+			printf("INDIRECT_ACCESS");
+			break;
+		case INCREMENT:
+			printf("INCREMENT");
+			break;
+		case DECREMENT:
+			printf("DECREMENT");
+			break;
+		case AMPERSAND:
+			printf("AMPERSAND");
+			break;
+		case ASTERISK:
+			printf("ASTERISK");
+			break;
+		case PLUS:
+			printf("PLUS");
+			break;
+		case MINUS:
+			printf("MINUS");
+			break;
+		case EXCLAM:
+			printf("EXCLAM");
+			break;
+		case DIVIDE:
+			printf("DIVIDE");
+			break;
+		case MODULO:
+			printf("MODULO");
+			break;
+		case LEFT_SHIFT:
+			printf("LEFT_SHIFT");
+			break;
+		case RIGHT_SHIFT:
+			printf("RIGHT_SHIFT");
+			break;
+		case GREATER_THAN:
+			printf("GREATER_THAN");
+			break;
+		case LESS_THAN:
+			printf("LESS_THAN");
+			break;
+		case GREATER_EQUAL:
+			printf("GREATER_EQUAL");
+			break;
+		case LESS_EQUAL:
+			printf("LESS_EQUAL");
+			break;
+		case EQUAL:
+			printf("EQUAL");
+			break;
+		case NOT_EQUAL:
+			printf("NOT_EQUAL");
+			break;
+		case BITWISE_NOT:
+			printf("BITWISE_NOT");
+			break;
+		case BITWISE_XOR:
+			printf("BITWISE_XOR");
+			break;
+		case BITWISE_OR:
+			printf("BITWISE_OR");
+			break;
+		case LOGICAL_AND:
+			printf("LOGICAL_AND");
+			break;
+		case LOGICAL_OR:
+			printf("LOGICAL_OR");
+			break;
+		case QUESTION:
+			printf("QUESTION");
+			break;
+		case ASSIGN:
+			printf("ASSIGN");
+			break;
+		case MUL_ASSIGN:
+			printf("MUL_ASSIGN");
+			break;
+		case DIV_ASSIGN:
+			printf("DIV_ASSIGN");
+			break;
+		case ADD_ASSIGN:
+			printf("ADD_ASSIGN");
+			break;
+		case SUB_ASSIGN:
+			printf("SUB_ASSIGN");
+			break;
+		case MOD_ASSIGN:
+			printf("MOD_ASSIGN");
+			break;
+		case LEFT_SHIFT_ASSIGN:
+			printf("LEFT_SHIFT_ASSIGN");
+			break;
+		case RIGHT_SHIFT_ASSIGN:
+			printf("RIGHT_SHIFT_ASSIGN");
+			break;
+		case BITWISE_AND_ASSIGN:
+			printf("BITWISE_AND_ASSIGN");
+			break;
+		case BITWISE_OR_ASSIGN:
+			printf("BITWISE_OR_ASSIGN");
+			break;
+		case BITWISE_XOR_ASSIGN:
+			printf("BITWISE_XOR_ASSIGN");
+			break;
+	}
+}
+
+void stringify_token(token t) {
+	switch (t.type) {
+		case KEYWORD:
+			print_keyword_token(t);
+			break;
+		case IDENTIFIER:
+			printf("Identifier: ");
+			print_str_v(t.data.identifier);
+			break;
+		case CONSTANT:
+			printf("Constant: %lX", t.data.constant);
+			break;
+		case STRING_LIT:
+			printf("String Literal: \"");
+			print_str_v(t.data.identifier);
+			printf("\"");
+			break;
+		case SYMBOL:
+			print_symbol_token(t);
+			break;
+	}
 }

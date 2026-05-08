@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 #include "str_v.h"
 
@@ -12,9 +13,14 @@ void print_str_v(str_v s) {
 }
 
 void dbg_str_v(str_v s) {
+	if (s.len < 0) {
+		fprintf(stderr, "Negative length :(\n");
+		return;
+	}
+
 	printf("len: %ld, \"", s.len);
 	print_str_v(s);
-	printf("\"");
+	printf("\"\n");
 }
 
 str_v num_to_str_v(uint64_t num) {
@@ -35,4 +41,20 @@ str_v str_to_str_v(char *in) {
 	memcpy(out.start, in, out.len);
 
 	return out;
+}
+
+str_v trim(str_v sv) {
+	
+	// trim front
+	while(isspace(*sv.start) && sv.len > 0) {
+		sv.start++;
+		sv.len--;
+	}
+
+	// trim back
+	while(isspace(sv.start[sv.len-1]) && sv.len > 0) {
+		sv.len--;
+	}
+
+	return sv;
 }
