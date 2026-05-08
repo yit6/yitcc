@@ -8,6 +8,44 @@
 #include "str_v.h"
 
 struct {
+	char *keyword_str;
+	keyword_name keyword_name;
+} keyword_table[] = {
+	{ "auto",     AUTO     },
+	{ "double",   DOUBLE   },
+	{ "int",      INT      },
+	{ "struct",   STRUCT   },
+	{ "break",    BREAK    },
+	{ "else",     ELSE     },
+	{ "long",     LONG     },
+	{ "switch",   SWITCH   },
+	{ "case",     CASE     },
+	{ "enum",     ENUM     },
+	{ "register", REGISTER },
+	{ "typedef",  TYPEDEF  },
+	{ "char",     CHAR     },
+	{ "extern",   EXTERN   },
+	{ "return",   RETURN   },
+	{ "union",    UNION    },
+	{ "const",    CONST    },
+	{ "float",    FLOAT    },
+	{ "short",    SHORT    },
+	{ "unsigned", UNSIGNED },
+	{ "continue", CONTINUE },
+	{ "for",      FOR      },
+	{ "signed",   SIGNED   },
+	{ "void",     VOID     },
+	{ "default",  DEFAULT  },
+	{ "goto",     GOTO     },
+	{ "sizeof",   SIZEOF   },
+	{ "volatile", VOLATILE },
+	{ "do",       DO       },
+	{ "if",       IF       },
+	{ "static",   STATIC   },
+	{ "while",    WHILE    },
+};
+
+struct {
 	char *symbol_str;
 	symbol_type symbol_type;
 } symbol_table[] = {
@@ -66,6 +104,26 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 	token t;
 
 	while (place != len) {
+
+		if (isspace(buffer[place])) {
+			goto tokenize_next;
+		}
+
+		// Keywords
+		for (int i = 0; i < 45; i++) {
+			char *keyword_str = keyword_table[i].keyword_str;
+			int keyword_len = strlen(keyword_str);
+			if (strncmp(buffer+place, keyword_str, keyword_len) == 0) {
+				if (isalnum(buffer[place+keyword_len]) || buffer[place+keyword_len] == '_') { continue; }
+				t.type = KEYWORD;
+				t.data.symbol = keyword_table[i].keyword_name;
+				push_token(&arr, t);
+				place += keyword_len-1;
+				goto tokenize_next;
+			}
+		}
+
+		// Symbols
 		for (int i = 0; i < 45; i++) {
 			char *symbol_str = symbol_table[i].symbol_str;
 			int symbol_len = strlen(symbol_str);
@@ -74,10 +132,60 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 				t.data.symbol = symbol_table[i].symbol_type;
 				push_token(&arr, t);
 				place += symbol_len-1;
-				break;
+				goto tokenize_next;
 			}
 		}
 
+		// Integer constants
+		if (isdigit(buffer[place])) {
+			t.type = CONSTANT;
+			uint64_t val = 0;
+
+			if (buffer[place] == '0') {
+				if (buffer[place+1] == 'x') {
+					// hex
+					val = 12345;
+				} else {
+					// octal
+					val = 54321;
+				}
+			} else {
+				// decimal
+				while (1) {
+					val = 10*val+buffer[place]-'0';
+					place++;
+
+					if (isdigit(buffer[place])) { continue; }
+					if ((buffer[place] | 0x20) == 'u') { continue; }// TODO: Something?
+					if ((buffer[place] | 0x20) == 'l') { continue; }// TODO: Something?
+
+					place--;
+					break;
+				}
+			}
+
+			push_token(&arr, t);
+			goto tokenize_next;
+		}
+
+		// Identifiers
+		if (isalnum(buffer[place]) || buffer[place] == '_') {
+			t.type = IDENTIFIER;
+			int id_len = 1;
+			while (isalnum(buffer[place+id_len]) || buffer[place+id_len] == '_') {
+				id_len++;
+			}
+
+			t.data.identifier.len = id_len;
+			t.data.identifier.start = (char *) malloc(id_len);
+			memcpy(t.data.identifier.start, buffer+place, id_len);
+
+			push_token(&arr, t);
+
+			place += id_len-1;
+		}
+
+tokenize_next:
 		place++;
 	}
 
@@ -344,7 +452,7 @@ void stringify_token(token t) {
 			print_str_v(t.data.identifier);
 			break;
 		case CONSTANT:
-			printf("Constant: %lX", t.data.constant);
+			printf("Constant: %ld", t.data.constant);
 			break;
 		case STRING_LIT:
 			printf("String Literal: \"");
