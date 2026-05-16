@@ -18,6 +18,12 @@ void do_lots() {
 			nums[j]++;
 		}
 	}
+
+	char a = 'a';
+	char b = 'b';
+	char c = a+b-'a';
+	char bs0 = '\\';
+	char bs1 = '\b';
 }
 
 void float_shit(double a, double b) {

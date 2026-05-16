@@ -12,6 +12,7 @@ void print_remaining_line(char *s) {
 		putchar(*s++);
 	} while (*s != '\n');
 }
+void print_c_file(token_d_arr arr);
 
 struct {
 	char *keyword_str;
@@ -53,53 +54,54 @@ struct {
 
 struct {
 	char *symbol_str;
+	char *symbol_name;
 	symbol_type symbol_type;
 } symbol_table[] = {
-	{ "<<=", LEFT_SHIFT_ASSIGN  },
-	{ ">>=", RIGHT_SHIFT_ASSIGN },
-	{ "->",  INDIRECT_ACCESS    },
-	{ "++",  INCREMENT          },
-	{ "--",  DECREMENT          },
-	{ "<<",  LEFT_SHIFT         },
-	{ ">>",  RIGHT_SHIFT        },
-	{ ">=",  GREATER_EQUAL      },
-	{ "<=",  LESS_EQUAL         },
-	{ "==",  EQUAL              },
-	{ "!=",  NOT_EQUAL          },
-	{ "&&",  LOGICAL_AND        },
-	{ "||",  LOGICAL_OR         },
-	{ "*=",  MUL_ASSIGN         },
-	{ "/=",  DIV_ASSIGN         },
-	{ "+=",  ADD_ASSIGN         },
-	{ "-=",  SUB_ASSIGN         },
-	{ "%=",  MOD_ASSIGN         },
-	{ "&=",  BITWISE_AND_ASSIGN },
-	{ "|=",  BITWISE_OR_ASSIGN  },
-	{ "^=",  BITWISE_XOR_ASSIGN },
-	{ "(",   OPEN_PAREN         },
-	{ ")",   CLOSE_PAREN        },
-	{ "[",   OPEN_SQUARE        },
-	{ "]",   CLOSE_SQUARE       },
-	{ "{",   OPEN_CURLY         },
-	{ "}",   CLOSE_CURLY        },
-	{ ";",   SEMI               },
-	{ ",",   COMA               },
-	{ ".",   DOT                },
-	{ ":",   COLON              },
-	{ "&",   AMPERSAND          },
-	{ "*",   ASTERISK           },
-	{ "+",   PLUS               },
-	{ "-",   MINUS              },
-	{ "!",   EXCLAM             },
-	{ "/",   DIVIDE             },
-	{ "%",   MODULO             },
-	{ ">",   GREATER_THAN       },
-	{ "<",   LESS_THAN          },
-	{ "~",   BITWISE_NOT        },
-	{ "^",   BITWISE_XOR        },
-	{ "|",   BITWISE_OR         },
-	{ "?",   QUESTION           },
-	{ "=",   ASSIGN             },
+	{ "<<=", "LEFT_SHIFT_ASSIGN",  LEFT_SHIFT_ASSIGN  },
+	{ ">>=", "RIGHT_SHIFT_ASSIGN", RIGHT_SHIFT_ASSIGN },
+	{ "->",  "INDIRECT_ACCESS",    INDIRECT_ACCESS    },
+	{ "++",  "INCREMENT",          INCREMENT          },
+	{ "--",  "DECREMENT",          DECREMENT          },
+	{ "<<",  "LEFT_SHIFT",         LEFT_SHIFT         },
+	{ ">>",  "RIGHT_SHIFT",        RIGHT_SHIFT        },
+	{ ">=",  "GREATER_EQUAL",      GREATER_EQUAL      },
+	{ "<=",  "LESS_EQUAL",         LESS_EQUAL         },
+	{ "==",  "EQUAL",              EQUAL              },
+	{ "!=",  "NOT_EQUAL",          NOT_EQUAL          },
+	{ "&&",  "LOGICAL_AND",        LOGICAL_AND        },
+	{ "||",  "LOGICAL_OR",         LOGICAL_OR         },
+	{ "*=",  "MUL_ASSIGN",         MUL_ASSIGN         },
+	{ "/=",  "DIV_ASSIGN",         DIV_ASSIGN         },
+	{ "+=",  "ADD_ASSIGN",         ADD_ASSIGN         },
+	{ "-=",  "SUB_ASSIGN",         SUB_ASSIGN         },
+	{ "%=",  "MOD_ASSIGN",         MOD_ASSIGN         },
+	{ "&=",  "BITWISE_AND_ASSIGN", BITWISE_AND_ASSIGN },
+	{ "|=",  "BITWISE_OR_ASSIGN",  BITWISE_OR_ASSIGN  },
+	{ "^=",  "BITWISE_XOR_ASSIGN", BITWISE_XOR_ASSIGN },
+	{ "(",   "OPEN_PAREN",         OPEN_PAREN         },
+	{ ")",   "CLOSE_PAREN",        CLOSE_PAREN        },
+	{ "[",   "OPEN_SQUARE",        OPEN_SQUARE        },
+	{ "]",   "CLOSE_SQUARE",       CLOSE_SQUARE       },
+	{ "{",   "OPEN_CURLY",         OPEN_CURLY         },
+	{ "}",   "CLOSE_CURLY",        CLOSE_CURLY        },
+	{ ";",   "SEMI",               SEMI               },
+	{ ",",   "COMA",               COMA               },
+	{ ".",   "DOT",                DOT                },
+	{ ":",   "COLON",              COLON              },
+	{ "&",   "AMPERSAND",          AMPERSAND          },
+	{ "*",   "ASTERISK",           ASTERISK           },
+	{ "+",   "PLUS",               PLUS               },
+	{ "-",   "MINUS",              MINUS              },
+	{ "!",   "EXCLAM",             EXCLAM             },
+	{ "/",   "DIVIDE",             DIVIDE             },
+	{ "%",   "MODULO",             MODULO             },
+	{ ">",   "GREATER_THAN",       GREATER_THAN       },
+	{ "<",   "LESS_THAN",          LESS_THAN          },
+	{ "~",   "BITWISE_NOT",        BITWISE_NOT        },
+	{ "^",   "BITWISE_XOR",        BITWISE_XOR        },
+	{ "|",   "BITWISE_OR",         BITWISE_OR         },
+	{ "?",   "QUESTION",           QUESTION           },
+	{ "=",   "ASSIGN",             ASSIGN             },
 };
 
 int64_t parse_int_const(char *buffer, int64_t *place, uint8_t base) {
@@ -132,6 +134,7 @@ int64_t parse_int_const(char *buffer, int64_t *place, uint8_t base) {
 			fprintf(stderr, "Invalid digit '%c'\n", digit);
 			exit(1);
 		} else {
+			(*place)--;
 			break;
 		}
 
@@ -166,6 +169,7 @@ double parse_float_const(char *buffer, int64_t *place) {
 		}
 
 		if (digit < '0' || digit > '9') {
+			(*place)--;
 			break;
 		}
 
@@ -188,7 +192,11 @@ process_next_token:
 
 		if (isspace(buffer[place])) {
 			place++;
-			continue;
+			goto process_next_token;
+		}
+
+		if (buffer[place] == 0) {
+			break;
 		}
 
 		// Keywords
@@ -198,7 +206,7 @@ process_next_token:
 			if (strncmp(buffer+place, keyword_str, keyword_len) == 0) {
 				if (isalnum(buffer[place+keyword_len]) || buffer[place+keyword_len] == '_') { continue; }
 				t.type = KEYWORD;
-				t.data.symbol = keyword_table[i].keyword_name;
+				t.data.keyword = keyword_table[i].keyword_name;
 				push_token(&arr, t);
 				place += keyword_len;
 				goto process_next_token;
@@ -216,6 +224,64 @@ process_next_token:
 				place += symbol_len;
 				goto process_next_token;
 			}
+		}
+
+		// Characters
+		if (buffer[place] == '\'') {
+			t.type = CONST_INT;
+			place++;
+			if (buffer[place] == '\\') {
+				switch (buffer[place+1]) {
+					case '\'':
+					case '\"':
+					case '\?':
+					case '\\':
+						t.data.const_int = buffer[place+1];
+						break;
+					case 'a':
+						t.data.const_int = '\a';
+						break;
+					case 'b':
+						t.data.const_int = '\b';
+						break;
+					case 'f':
+						t.data.const_int = '\f';
+						break;
+					case 'n':
+						t.data.const_int = '\n';
+						break;
+					case 'r':
+						t.data.const_int = '\r';
+						break;
+					case 't':
+						t.data.const_int = '\t';
+						break;
+					case 'v':
+						t.data.const_int = '\v';
+						break;
+					case '0':
+					case '1':
+					case '2':
+					case '3':
+					case '4':
+					case '5':
+					case '6':
+					case '7':
+					case 'x':
+						fprintf(stderr, "escape sequence not implemented\n");
+						exit(2);
+					default:
+						fprintf(stderr, "invalid escape sequence '%c'\n", buffer[place+1]);
+						exit(1);
+				}
+				place += 3;
+			} else {
+				t.data.const_int = buffer[place];
+				place += 2;
+			}
+
+			push_token(&arr, t);
+			goto process_next_token;
 		}
 
 		// Strings
@@ -366,14 +432,7 @@ process_next_token:
 			continue;
 		}
 
-		fprintf(stderr, "unknown token at:\n%s", buffer+place);
-		printf("Tokens (%ld):\n", arr.size);
-		for (int i = 0; i < arr.size; i++) {
-			stringify_token(arr.head[i]);
-			printf("\n");
-		}
-		printf("\n");
-
+		fprintf(stderr, "Error, no tokens known starting with %d\n", buffer[place]);
 		exit(1);
 	}
 
@@ -384,249 +443,33 @@ process_next_token:
 	}
 	printf("\n");
 
+	print_c_file(arr);
 	free(arr.head);
 }
 
 void print_keyword_token(token t) {
 	printf("Keyword: ");
-	switch (t.data.keyword) {
-		case AUTO:
-			printf("AUTO");
-			break;
-		case DOUBLE:
-			printf("DOUBLE");
-			break;
-		case INT:
-			printf("INT");
-			break;
-		case STRUCT:
-			printf("STRUCT");
-			break;
-		case BREAK:
-			printf("BREAK");
-			break;
-		case ELSE:
-			printf("ELSE");
-			break;
-		case LONG:
-			printf("LONG");
-			break;
-		case SWITCH:
-			printf("SWITCH");
-			break;
-		case CASE:
-			printf("CASE");
-			break;
-		case ENUM:
-			printf("ENUM");
-			break;
-		case REGISTER:
-			printf("REGISTER");
-			break;
-		case TYPEDEF:
-			printf("TYPEDEF");
-			break;
-		case CHAR:
-			printf("CHAR");
-			break;
-		case EXTERN:
-			printf("EXTERN");
-			break;
-		case RETURN:
-			printf("RETURN");
-			break;
-		case UNION:
-			printf("UNION");
-			break;
-		case CONST:
-			printf("CONST");
-			break;
-		case FLOAT:
-			printf("FLOAT");
-			break;
-		case SHORT:
-			printf("SHORT");
-			break;
-		case UNSIGNED:
-			printf("UNSIGNED");
-			break;
-		case CONTINUE:
-			printf("CONTINUE");
-			break;
-		case FOR:
-			printf("FOR");
-			break;
-		case SIGNED:
-			printf("SIGNED");
-			break;
-		case VOID:
-			printf("VOID");
-			break;
-		case DEFAULT:
-			printf("DEFAULT");
-			break;
-		case GOTO:
-			printf("GOTO");
-			break;
-		case SIZEOF:
-			printf("SIZEOF");
-			break;
-		case VOLATILE:
-			printf("VOLATILE");
-			break;
-		case DO:
-			printf("DO");
-			break;
-		case IF:
-			printf("IF");
-			break;
-		case STATIC:
-			printf("STATIC");
-			break;
-		case WHILE:
-			printf("WHILE");
-			break;
+	for (int i = 0; i < 32; i++) {
+		if (t.data.keyword == keyword_table[i].keyword_name) {
+			char *s = keyword_table[i].keyword_str;
+
+			while (*s) {
+				putchar(*s++ & ~0x20);
+			}
+		}
 	}
 }
 
 void print_symbol_token(token t) {
 	printf("Symbol: ");
-	switch(t.data.symbol) {
-		case OPEN_PAREN:
-			printf("OPEN_PAREN");
-			break;
-		case CLOSE_PAREN:
-			printf("CLOSE_PAREN");
-			break;
-		case OPEN_SQUARE:
-			printf("OPEN_SQUARE");
-			break;
-		case CLOSE_SQUARE:
-			printf("CLOSE_SQUARE");
-			break;
-		case OPEN_CURLY:
-			printf("OPEN_CURLY");
-			break;
-		case CLOSE_CURLY:
-			printf("CLOSE_CURLY");
-			break;
-		case SEMI:
-			printf("SEMI");
-			break;
-		case COMA:
-			printf("COMA");
-			break;
-		case DOT:
-			printf("DOT");
-			break;
-		case COLON:
-			printf("COLON");
-			break;
-		case INDIRECT_ACCESS:
-			printf("INDIRECT_ACCESS");
-			break;
-		case INCREMENT:
-			printf("INCREMENT");
-			break;
-		case DECREMENT:
-			printf("DECREMENT");
-			break;
-		case AMPERSAND:
-			printf("AMPERSAND");
-			break;
-		case ASTERISK:
-			printf("ASTERISK");
-			break;
-		case PLUS:
-			printf("PLUS");
-			break;
-		case MINUS:
-			printf("MINUS");
-			break;
-		case EXCLAM:
-			printf("EXCLAM");
-			break;
-		case DIVIDE:
-			printf("DIVIDE");
-			break;
-		case MODULO:
-			printf("MODULO");
-			break;
-		case LEFT_SHIFT:
-			printf("LEFT_SHIFT");
-			break;
-		case RIGHT_SHIFT:
-			printf("RIGHT_SHIFT");
-			break;
-		case GREATER_THAN:
-			printf("GREATER_THAN");
-			break;
-		case LESS_THAN:
-			printf("LESS_THAN");
-			break;
-		case GREATER_EQUAL:
-			printf("GREATER_EQUAL");
-			break;
-		case LESS_EQUAL:
-			printf("LESS_EQUAL");
-			break;
-		case EQUAL:
-			printf("EQUAL");
-			break;
-		case NOT_EQUAL:
-			printf("NOT_EQUAL");
-			break;
-		case BITWISE_NOT:
-			printf("BITWISE_NOT");
-			break;
-		case BITWISE_XOR:
-			printf("BITWISE_XOR");
-			break;
-		case BITWISE_OR:
-			printf("BITWISE_OR");
-			break;
-		case LOGICAL_AND:
-			printf("LOGICAL_AND");
-			break;
-		case LOGICAL_OR:
-			printf("LOGICAL_OR");
-			break;
-		case QUESTION:
-			printf("QUESTION");
-			break;
-		case ASSIGN:
-			printf("ASSIGN");
-			break;
-		case MUL_ASSIGN:
-			printf("MUL_ASSIGN");
-			break;
-		case DIV_ASSIGN:
-			printf("DIV_ASSIGN");
-			break;
-		case ADD_ASSIGN:
-			printf("ADD_ASSIGN");
-			break;
-		case SUB_ASSIGN:
-			printf("SUB_ASSIGN");
-			break;
-		case MOD_ASSIGN:
-			printf("MOD_ASSIGN");
-			break;
-		case LEFT_SHIFT_ASSIGN:
-			printf("LEFT_SHIFT_ASSIGN");
-			break;
-		case RIGHT_SHIFT_ASSIGN:
-			printf("RIGHT_SHIFT_ASSIGN");
-			break;
-		case BITWISE_AND_ASSIGN:
-			printf("BITWISE_AND_ASSIGN");
-			break;
-		case BITWISE_OR_ASSIGN:
-			printf("BITWISE_OR_ASSIGN");
-			break;
-		case BITWISE_XOR_ASSIGN:
-			printf("BITWISE_XOR_ASSIGN");
-			break;
+	for (int i = 0; i < 45; i++) {
+		if (t.data.symbol == symbol_table[i].symbol_type) {
+			char *s = symbol_table[i].symbol_name;
+
+			while (*s) {
+				putchar(*s++ & ~0x20);
+			}
+		}
 	}
 }
 
@@ -654,4 +497,61 @@ void stringify_token(token t) {
 			print_symbol_token(t);
 			break;
 	}
+}
+
+void print_c_file(token_d_arr arr) {
+	for (int i = 0; i < arr.size; i++) {
+		token t = arr.head[i];
+		switch (t.type) {
+			case CONST_INT:
+				printf("%ld ", t.data.const_int);
+				break;
+			case CONST_FLOAT:
+				printf("%lf ", t.data.const_float);
+				break;
+			case IDENTIFIER:
+				print_str_v(t.data.identifier);
+				putchar(' ');
+				break;
+			case SYMBOL:
+				for (int i = 0; i < 45; i++) {
+					if (t.data.symbol == symbol_table[i].symbol_type) {
+						printf("%s ", symbol_table[i].symbol_str);
+					}
+				}
+				if (t.data.symbol == SEMI) {
+					putchar('\n');
+				}
+				break;
+			case KEYWORD:
+				for (int i = 0; i < 32; i++) {
+					if (t.data.keyword == keyword_table[i].keyword_name) {
+						printf("%s ", keyword_table[i].keyword_str);
+					}
+				}
+				break;
+			case STRING_LIT:
+				putchar('"');
+				for (int i = 0; i < t.data.string_lit.len; i++) {
+					char c = t.data.string_lit.start[i];
+					if (c == '\\' || c == '"' || c == '\'') {
+						putchar('\\');
+						putchar(c);
+					} else if (c == '\t') {
+						putchar('\\');
+						putchar('t');
+					} else if (c == '\n') {
+						putchar('\\');
+						putchar('n');
+					} else if (isprint(c)) {
+						putchar(c);
+					} else {
+						fprintf(stderr, "Escape code for %d not implemented\n", c);
+						exit(2);
+					}
+				}
+				putchar('"');
+		}
+	}
+	putchar('\n');
 }
