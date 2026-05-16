@@ -7,6 +7,12 @@
 #include "token_d_arr.h"
 #include "str_v.h"
 
+void print_remaining_line(char *s) {
+	do {
+		putchar(*s++);
+	} while (*s != '\n');
+}
+
 struct {
 	char *keyword_str;
 	keyword_name keyword_name;
@@ -178,13 +184,15 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 	token t;
 
 	while (place != len) {
+process_next_token:
 
 		if (isspace(buffer[place])) {
-			goto tokenize_next;
+			place++;
+			continue;
 		}
 
 		// Keywords
-		for (int i = 0; i < 45; i++) {
+		for (int i = 0; i < 32; i++) {
 			char *keyword_str = keyword_table[i].keyword_str;
 			int keyword_len = strlen(keyword_str);
 			if (strncmp(buffer+place, keyword_str, keyword_len) == 0) {
@@ -192,8 +200,8 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 				t.type = KEYWORD;
 				t.data.symbol = keyword_table[i].keyword_name;
 				push_token(&arr, t);
-				place += keyword_len-1;
-				goto tokenize_next;
+				place += keyword_len;
+				goto process_next_token;
 			}
 		}
 
@@ -205,9 +213,99 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 				t.type = SYMBOL;
 				t.data.symbol = symbol_table[i].symbol_type;
 				push_token(&arr, t);
-				place += symbol_len-1;
-				goto tokenize_next;
+				place += symbol_len;
+				goto process_next_token;
 			}
+		}
+
+		// Strings
+		if (buffer[place] == '"') {
+			place++;
+			int64_t str_idx = 0;
+			uint64_t len = 0;
+
+			do {
+				if (buffer[place+str_idx] == '\\') {
+					if      (buffer[place+str_idx+1] == '\'') { str_idx++; }
+					else if (buffer[place+str_idx+1] == '\"') { str_idx++; }
+					else if (buffer[place+str_idx+1] == '\?') { str_idx++; }
+					else if (buffer[place+str_idx+1] == '\\') { str_idx++; }
+
+					else if (buffer[place+str_idx+1] == 'a') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 'b') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 'f') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 'n') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 'r') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 't') { str_idx++; }
+					else if (buffer[place+str_idx+1] == 'v') { str_idx++; }
+
+					else if (buffer[place+str_idx+1] == 'x') {
+						fprintf(stderr, "hex characters not implemented yet\n");
+						exit(2);
+					}
+
+					else if (buffer[place+str_idx+1] >= '0' && buffer[place+1] <= '8') {
+						fprintf(stderr, "octal characters not implemented yet\n");
+						exit(2);
+					}
+				}
+
+				str_idx++;
+				len++;
+			} while (buffer[place+str_idx] != '"');
+			str_idx = 0;
+
+			t.type = STRING_LIT;
+			t.data.string_lit.start = (char *) malloc(len);
+			t.data.string_lit.len = len;
+
+			while (len--) {
+				if (buffer[place] == '\\') {
+					if (buffer[place+1] == '\'') {
+						t.data.string_lit.start[str_idx++] = '\'';
+						place++;
+					} else if (buffer[place+1] == '\"') {
+						t.data.string_lit.start[str_idx++] = '\"';
+						place++;
+					} else if (buffer[place+1] == '\?') {
+						t.data.string_lit.start[str_idx++] = '\?';
+						place++;
+					} else if (buffer[place+1] == '\\') {
+						t.data.string_lit.start[str_idx++] = '\\';
+						place++;
+					} else if (buffer[place+1] == 'a') {
+						t.data.string_lit.start[str_idx++] = '\a';
+						place++;
+					} else if (buffer[place+1] == 'b') {
+						t.data.string_lit.start[str_idx++] = '\b';
+						place++;
+					} else if (buffer[place+1] == 'f') {
+						t.data.string_lit.start[str_idx++] = '\f';
+						place++;
+					} else if (buffer[place+1] == 'n') {
+						t.data.string_lit.start[str_idx++] = '\n';
+						place++;
+					} else if (buffer[place+1] == 'r') {
+						t.data.string_lit.start[str_idx++] = '\r';
+						place++;
+					} else if (buffer[place+1] == 't') {
+						t.data.string_lit.start[str_idx++] = '\t';
+						place++;
+					} else if (buffer[place+1] == 'v') {
+						t.data.string_lit.start[str_idx++] = '\v';
+						place++;
+					}
+				} else {
+					t.data.string_lit.start[str_idx++] = buffer[place];
+				}
+				place++;
+			}
+
+			place++;
+
+			push_token(&arr, t);
+
+			continue;
 		}
 
 		// Numbers
@@ -240,13 +338,13 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 				t.data.const_float = parse_float_const(buffer, &place);
 
 				push_token(&arr, t);
-				goto tokenize_next;
+				continue;
 			} else {
 				t.type = CONST_INT;
 				t.data.const_int = parse_int_const(buffer, &place, base);
 
 				push_token(&arr, t);
-				goto tokenize_next;
+				continue;
 			}
 		}
 
@@ -264,11 +362,19 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 
 			push_token(&arr, t);
 
-			place += id_len-1;
+			place += id_len;
+			continue;
 		}
 
-tokenize_next:
-		place++;
+		fprintf(stderr, "unknown token at:\n%s", buffer+place);
+		printf("Tokens (%ld):\n", arr.size);
+		for (int i = 0; i < arr.size; i++) {
+			stringify_token(arr.head[i]);
+			printf("\n");
+		}
+		printf("\n");
+
+		exit(1);
 	}
 
 	printf("Tokens (%ld):\n", arr.size);
