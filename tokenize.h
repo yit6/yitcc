@@ -91,7 +91,8 @@ typedef enum {
 typedef enum {
 	KEYWORD,
 	IDENTIFIER,
-	CONSTANT,
+	CONST_INT,
+	CONST_FLOAT,
 	STRING_LIT,
 	SYMBOL,
 } token_type;
@@ -99,7 +100,8 @@ typedef enum {
 typedef union {
 	keyword_name keyword;
 	str_v identifier;
-	uint64_t constant;
+	uint64_t const_int;
+	double const_float;
 	str_v string_lit;
 	symbol_type symbol;
 } token_data;

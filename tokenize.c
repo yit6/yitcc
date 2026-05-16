@@ -96,6 +96,80 @@ struct {
 	{ "=",   ASSIGN             },
 };
 
+int64_t parse_int_const(char *buffer, int64_t *place, uint8_t base) {
+	int64_t num = 0;
+
+	while (1) {
+		char digit = buffer[(*place)++];
+		if (isalpha(digit)) { digit |= 0x20; }
+		if (digit == 'x') { continue; }
+
+		if (digit >= 'a' && digit <= 'f') {
+			if (base != 16) {
+				fprintf(stderr, "Invalid digit '%c'\n", digit);
+				exit(1);
+			}
+			digit -= 'a' - 10;
+		} else if (digit >= '8' && digit <= '9') {
+			if (base == 8) {
+				fprintf(stderr, "Invalid digit '%c'\n", digit);
+				exit(1);
+			}
+			digit -= '0';
+		} else if (digit >= '0' && digit <= '7') {
+			digit -= '0';
+		} else if (digit == 'l') {
+			// TODO?
+		} else if (digit == 'u') {
+			// TODO?
+		} else if (isalpha(digit)) {
+			fprintf(stderr, "Invalid digit '%c'\n", digit);
+			exit(1);
+		} else {
+			break;
+		}
+
+		num = num*base + digit;
+	}
+
+	return num;
+}
+
+double parse_float_const(char *buffer, int64_t *place) {
+	double num = 0;
+
+	while (1) {
+		char digit = buffer[(*place)++];
+		if (digit == '.') { break; }
+
+		if (digit < '0' || digit > '9') {
+			fprintf(stderr, "invalid digit '%c'\n", digit);
+			exit(1);
+		}
+
+		num = num*10 + digit-'0';
+	}
+
+	double place_val = 0.1;
+
+	while (1) {
+		char digit = buffer[(*place)++];
+		if (digit == '.') { 
+			fprintf(stderr, "invalid floating point constant\n");
+			exit(1);
+		}
+
+		if (digit < '0' || digit > '9') {
+			break;
+		}
+
+		num = num+place_val*(digit-'0');
+		place_val /= 10.0;
+	}
+
+	return num;
+}
+
 void tokenize_buffer(char *buffer, uint64_t len) {
 	int64_t place = 0;
 
@@ -136,36 +210,44 @@ void tokenize_buffer(char *buffer, uint64_t len) {
 			}
 		}
 
-		// Integer constants
+		// Numbers
 		if (isdigit(buffer[place])) {
-			t.type = CONSTANT;
-			uint64_t val = 0;
+			int64_t num_start = place;
+			uint8_t floating_point = 0;
+			uint8_t base = buffer[place] == '0' ? 8 : 10;
 
-			if (buffer[place] == '0') {
-				if (buffer[place+1] == 'x') {
-					// hex
-					val = 12345;
-				} else {
-					// octal
-					val = 54321;
-				}
-			} else {
-				// decimal
-				while (1) {
-					val = 10*val+buffer[place]-'0';
-					place++;
+			while (isdigit(buffer[place])) { place++; }
 
-					if (isdigit(buffer[place])) { continue; }
-					if ((buffer[place] | 0x20) == 'u') { continue; }// TODO: Something?
-					if ((buffer[place] | 0x20) == 'l') { continue; }// TODO: Something?
-
-					place--;
-					break;
-				}
+			if (buffer[place] == '.') {
+				floating_point = 1;
+				base = 10;
 			}
 
-			push_token(&arr, t);
-			goto tokenize_next;
+			if ((buffer[place] | 0x20) == 'x') {
+				base = 16;
+			}
+
+			if ((buffer[place] | 0x20) == 'e') {
+				fprintf(stderr,
+				"Exponential floating point constants are not implemented yet\n");
+				exit(2);
+			}
+
+			place = num_start;
+
+			if (floating_point) {
+				t.type = CONST_FLOAT;
+				t.data.const_float = parse_float_const(buffer, &place);
+
+				push_token(&arr, t);
+				goto tokenize_next;
+			} else {
+				t.type = CONST_INT;
+				t.data.const_int = parse_int_const(buffer, &place, base);
+
+				push_token(&arr, t);
+				goto tokenize_next;
+			}
 		}
 
 		// Identifiers
@@ -451,8 +533,11 @@ void stringify_token(token t) {
 			printf("Identifier: ");
 			print_str_v(t.data.identifier);
 			break;
-		case CONSTANT:
-			printf("Constant: %ld", t.data.constant);
+		case CONST_INT:
+			printf("Constant: %ld", t.data.const_int);
+			break;
+		case CONST_FLOAT:
+			printf("Constant: %lf", t.data.const_float);
 			break;
 		case STRING_LIT:
 			printf("String Literal: \"");
