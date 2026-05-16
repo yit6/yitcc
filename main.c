@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "tokenize.h"
 #include "token_d_arr.h"
@@ -29,10 +30,19 @@ int main(int argc, char **argv) {
 	token_d_arr arr = tokenize_buffer(file_data, f_len);
 	free(file_data);
 
-	printf("Tokens (%ld):\n", arr.size);
-	for (int i = 0; i < arr.size; i++) {
-		stringify_token(arr.head[i]);
+	if (strcmp(argv[0], "./yitcc-tok") == 0) {
+		printf("Tokens (%ld):\n", arr.size);
+		for (int i = 0; i < arr.size; i++) {
+			stringify_token(arr.head[i]);
+			if (arr.head[i].type == IDENTIFIER) {
+				free(arr.head[i].data.identifier.start);
+			}
+			printf("\n");
+		}
 		printf("\n");
+
+		free(arr.head);
+
+		return 0;
 	}
-	printf("\n");
 }
