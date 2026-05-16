@@ -180,23 +180,23 @@ double parse_float_const(char *buffer, int64_t *place) {
 	return num;
 }
 
-void tokenize_buffer(char *buffer, uint64_t len) {
+token_d_arr tokenize_buffer(char *buffer, uint64_t len) {
 	int64_t place = 0;
 
 	token_d_arr arr = create_token_d_arr();
 
 	token t;
 
-	while (place != len) {
+	while (1) {
 process_next_token:
+
+		if (place >= len || buffer[place] == 0) {
+			break;
+		}
 
 		if (isspace(buffer[place])) {
 			place++;
 			goto process_next_token;
-		}
-
-		if (buffer[place] == 0) {
-			break;
 		}
 
 		// Keywords
@@ -436,15 +436,7 @@ process_next_token:
 		exit(1);
 	}
 
-	printf("Tokens (%ld):\n", arr.size);
-	for (int i = 0; i < arr.size; i++) {
-		stringify_token(arr.head[i]);
-		printf("\n");
-	}
-	printf("\n");
-
-	print_c_file(arr);
-	free(arr.head);
+	return arr;
 }
 
 void print_keyword_token(token t) {

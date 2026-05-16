@@ -111,7 +111,8 @@ typedef struct {
 	token_data data;
 } token;
 
-void tokenize_buffer(char *buffer, uint64_t len);
+#include "token_d_arr.h"
+token_d_arr tokenize_buffer(char *buffer, uint64_t len);
 void stringify_token(token t);
 
 #endif

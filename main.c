@@ -26,6 +26,13 @@ int main(int argc, char **argv) {
 	fread(file_data, f_len, 1, fp);
 	fclose(fp);
 
-	tokenize_buffer(file_data, f_len);
+	token_d_arr arr = tokenize_buffer(file_data, f_len);
 	free(file_data);
+
+	printf("Tokens (%ld):\n", arr.size);
+	for (int i = 0; i < arr.size; i++) {
+		stringify_token(arr.head[i]);
+		printf("\n");
+	}
+	printf("\n");
 }
