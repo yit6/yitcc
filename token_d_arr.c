@@ -20,6 +20,7 @@ void push_token(TokenDArr *arr, Token t) {
 
 		if (!arr->head) {
 			fprintf(stderr, "Realloc error\n");
+			exit(-1);
 		}
 	}
 

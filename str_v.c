@@ -36,9 +36,7 @@ str_v num_to_str_v(uint64_t num) {
 str_v str_to_str_v(char *in) {
 	str_v out;
 	out.len = strlen(in);
-	out.start = (char *) malloc(out.len);
-
-	memcpy(out.start, in, out.len);
+	out.start = in;
 
 	return out;
 }
@@ -57,4 +55,16 @@ str_v trim(str_v sv) {
 	}
 
 	return sv;
+}
+
+uint8_t str_v_eq(str_v a, str_v b) {
+	if (a.len != b.len) { return 0; }
+	
+	for (int i = 0; i < a.len; i++) {
+		if (a.start[i] != b.start[i]) {
+			return 0;
+		}
+	}
+
+	return 1;
 }
