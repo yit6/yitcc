@@ -12,7 +12,7 @@ void print_remaining_line(char *s) {
 		putchar(*s++);
 	} while (*s != '\n');
 }
-void print_c_file(token_d_arr arr);
+void print_c_file(TokenDArr arr);
 
 struct {
 	char *keyword_str;
@@ -180,12 +180,12 @@ double parse_float_const(char *buffer, int64_t *place) {
 	return num;
 }
 
-token_d_arr tokenize_buffer(char *buffer, uint64_t len) {
+TokenDArr tokenize_buffer(char *buffer, uint64_t len) {
 	int64_t place = 0;
 
-	token_d_arr arr = create_token_d_arr();
+	TokenDArr arr = create_token_d_arr();
 
-	token t;
+	Token t;
 
 	while (1) {
 process_next_token:
@@ -439,7 +439,7 @@ process_next_token:
 	return arr;
 }
 
-void print_keyword_token(token t) {
+void print_keyword_token(Token t) {
 	printf("Keyword: ");
 	for (int i = 0; i < 32; i++) {
 		if (t.data.keyword == keyword_table[i].keyword_name) {
@@ -452,7 +452,7 @@ void print_keyword_token(token t) {
 	}
 }
 
-void print_symbol_token(token t) {
+void print_symbol_token(Token t) {
 	printf("Symbol: ");
 	for (int i = 0; i < 45; i++) {
 		if (t.data.symbol == symbol_table[i].symbol_type) {
@@ -465,7 +465,7 @@ void print_symbol_token(token t) {
 	}
 }
 
-void stringify_token(token t) {
+void stringify_token(Token t) {
 	switch (t.type) {
 		case KEYWORD:
 			print_keyword_token(t);
@@ -491,9 +491,9 @@ void stringify_token(token t) {
 	}
 }
 
-void print_c_file(token_d_arr arr) {
+void print_c_file(TokenDArr arr) {
 	for (int i = 0; i < arr.size; i++) {
-		token t = arr.head[i];
+		Token t = arr.head[i];
 		switch (t.type) {
 			case CONST_INT:
 				printf("%ld ", t.data.const_int);

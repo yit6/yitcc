@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
 	fread(file_data, f_len, 1, fp);
 	fclose(fp);
 
-	token_d_arr arr = tokenize_buffer(file_data, f_len);
+	TokenDArr arr = tokenize_buffer(file_data, f_len);
 	free(file_data);
 
 	if (strcmp(argv[0], "./yitcc-tok") == 0) {

@@ -4,19 +4,19 @@
 #include "tokenize.h"
 #include "token_d_arr.h"
 
-token_d_arr create_token_d_arr() {
-	token_d_arr arr;
-	arr.head = (token *) malloc(16*sizeof(token));
+TokenDArr create_token_d_arr() {
+	TokenDArr arr;
+	arr.head = (Token *) malloc(16*sizeof(Token));
 	arr.capacity = 16;
 	arr.size = 0;
 
 	return arr;
 }
 
-void push_token(token_d_arr *arr, token t) {
+void push_token(TokenDArr *arr, Token t) {
 	if (arr->capacity == arr->size) {
 		arr->capacity *= 2;
-		arr->head = realloc(arr->head, sizeof(token)*arr->capacity);
+		arr->head = realloc(arr->head, sizeof(Token)*arr->capacity);
 
 		if (!arr->head) {
 			fprintf(stderr, "Realloc error\n");

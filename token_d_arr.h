@@ -6,12 +6,12 @@
 #include "tokenize.h"
 
 typedef struct {
-	token *head;
+	Token *head;
 	uint64_t capacity;
 	uint64_t size;
-} token_d_arr;
+} TokenDArr;
 
-token_d_arr create_token_d_arr();
-void push_token(token_d_arr *arr, token t);
+TokenDArr create_token_d_arr();
+void push_token(TokenDArr *arr, Token t);
 
 #endif

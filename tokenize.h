@@ -95,7 +95,7 @@ typedef enum {
 	CONST_FLOAT,
 	STRING_LIT,
 	SYMBOL,
-} token_type;
+} TokenType;
 
 typedef union {
 	keyword_name keyword;
@@ -104,15 +104,15 @@ typedef union {
 	double const_float;
 	str_v string_lit;
 	symbol_type symbol;
-} token_data;
+} TokenData;
 
 typedef struct {
-	token_type type;
-	token_data data;
-} token;
+	TokenType type;
+	TokenData data;
+} Token;
 
 #include "token_d_arr.h"
-token_d_arr tokenize_buffer(char *buffer, uint64_t len);
-void stringify_token(token t);
+TokenDArr tokenize_buffer(char *buffer, uint64_t len);
+void stringify_token(Token t);
 
 #endif
