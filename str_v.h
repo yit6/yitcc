@@ -15,6 +15,7 @@ str_v str_to_str_v(char *in);
 
 str_v trim(str_v in);
 uint8_t str_v_eq(str_v a, str_v b);
+uint8_t str_v_eq_no_case(str_v a, str_v b);
 
 #define STRV
 #endif

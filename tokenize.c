@@ -7,102 +7,14 @@
 #include "token_d_arr.h"
 #include "str_v.h"
 
+#include "symbol_table.h"
+
 void print_remaining_line(char *s) {
 	do {
 		putchar(*s++);
 	} while (*s != '\n');
 }
 void print_c_file(TokenDArr arr);
-
-struct {
-	char *keyword_str;
-	keyword_name keyword_name;
-} keyword_table[] = {
-	{ "auto",     AUTO     },
-	{ "double",   DOUBLE   },
-	{ "int",      INT      },
-	{ "struct",   STRUCT   },
-	{ "break",    BREAK    },
-	{ "else",     ELSE     },
-	{ "long",     LONG     },
-	{ "switch",   SWITCH   },
-	{ "case",     CASE     },
-	{ "enum",     ENUM     },
-	{ "register", REGISTER },
-	{ "typedef",  TYPEDEF  },
-	{ "char",     CHAR     },
-	{ "extern",   EXTERN   },
-	{ "return",   RETURN   },
-	{ "union",    UNION    },
-	{ "const",    CONST    },
-	{ "float",    FLOAT    },
-	{ "short",    SHORT    },
-	{ "unsigned", UNSIGNED },
-	{ "continue", CONTINUE },
-	{ "for",      FOR      },
-	{ "signed",   SIGNED   },
-	{ "void",     VOID     },
-	{ "default",  DEFAULT  },
-	{ "goto",     GOTO     },
-	{ "sizeof",   SIZEOF   },
-	{ "volatile", VOLATILE },
-	{ "do",       DO       },
-	{ "if",       IF       },
-	{ "static",   STATIC   },
-	{ "while",    WHILE    },
-};
-
-struct {
-	char *symbol_str;
-	char *symbol_name;
-	symbol_type symbol_type;
-} symbol_table[] = {
-	{ "<<=", "LEFT_SHIFT_ASSIGN",  LEFT_SHIFT_ASSIGN  },
-	{ ">>=", "RIGHT_SHIFT_ASSIGN", RIGHT_SHIFT_ASSIGN },
-	{ "->",  "INDIRECT_ACCESS",    INDIRECT_ACCESS    },
-	{ "++",  "INCREMENT",          INCREMENT          },
-	{ "--",  "DECREMENT",          DECREMENT          },
-	{ "<<",  "LEFT_SHIFT",         LEFT_SHIFT         },
-	{ ">>",  "RIGHT_SHIFT",        RIGHT_SHIFT        },
-	{ ">=",  "GREATER_EQUAL",      GREATER_EQUAL      },
-	{ "<=",  "LESS_EQUAL",         LESS_EQUAL         },
-	{ "==",  "EQUAL",              EQUAL              },
-	{ "!=",  "NOT_EQUAL",          NOT_EQUAL          },
-	{ "&&",  "LOGICAL_AND",        LOGICAL_AND        },
-	{ "||",  "LOGICAL_OR",         LOGICAL_OR         },
-	{ "*=",  "MUL_ASSIGN",         MUL_ASSIGN         },
-	{ "/=",  "DIV_ASSIGN",         DIV_ASSIGN         },
-	{ "+=",  "ADD_ASSIGN",         ADD_ASSIGN         },
-	{ "-=",  "SUB_ASSIGN",         SUB_ASSIGN         },
-	{ "%=",  "MOD_ASSIGN",         MOD_ASSIGN         },
-	{ "&=",  "BITWISE_AND_ASSIGN", BITWISE_AND_ASSIGN },
-	{ "|=",  "BITWISE_OR_ASSIGN",  BITWISE_OR_ASSIGN  },
-	{ "^=",  "BITWISE_XOR_ASSIGN", BITWISE_XOR_ASSIGN },
-	{ "(",   "OPEN_PAREN",         OPEN_PAREN         },
-	{ ")",   "CLOSE_PAREN",        CLOSE_PAREN        },
-	{ "[",   "OPEN_SQUARE",        OPEN_SQUARE        },
-	{ "]",   "CLOSE_SQUARE",       CLOSE_SQUARE       },
-	{ "{",   "OPEN_CURLY",         OPEN_CURLY         },
-	{ "}",   "CLOSE_CURLY",        CLOSE_CURLY        },
-	{ ";",   "SEMI",               SEMI               },
-	{ ",",   "COMA",               COMA               },
-	{ ".",   "DOT",                DOT                },
-	{ ":",   "COLON",              COLON              },
-	{ "&",   "AMPERSAND",          AMPERSAND          },
-	{ "*",   "ASTERISK",           ASTERISK           },
-	{ "+",   "PLUS",               PLUS               },
-	{ "-",   "MINUS",              MINUS              },
-	{ "!",   "EXCLAM",             EXCLAM             },
-	{ "/",   "DIVIDE",             DIVIDE             },
-	{ "%",   "MODULO",             MODULO             },
-	{ ">",   "GREATER_THAN",       GREATER_THAN       },
-	{ "<",   "LESS_THAN",          LESS_THAN          },
-	{ "~",   "BITWISE_NOT",        BITWISE_NOT        },
-	{ "^",   "BITWISE_XOR",        BITWISE_XOR        },
-	{ "|",   "BITWISE_OR",         BITWISE_OR         },
-	{ "?",   "QUESTION",           QUESTION           },
-	{ "=",   "ASSIGN",             ASSIGN             },
-};
 
 int64_t parse_int_const(char *buffer, int64_t *place, uint8_t base) {
 	int64_t num = 0;
@@ -200,7 +112,7 @@ process_next_token:
 		}
 
 		// Keywords
-		for (int i = 0; i < 32; i++) {
+		for (int i = 0; i < NUM_KEYWORDS; i++) {
 			char *keyword_str = keyword_table[i].keyword_str;
 			int keyword_len = strlen(keyword_str);
 			if (strncmp(buffer+place, keyword_str, keyword_len) == 0) {
@@ -214,7 +126,7 @@ process_next_token:
 		}
 
 		// Symbols
-		for (int i = 0; i < 45; i++) {
+		for (int i = 0; i < NUM_SYMBOLS; i++) {
 			char *symbol_str = symbol_table[i].symbol_str;
 			int symbol_len = strlen(symbol_str);
 			if (strncmp(buffer+place, symbol_str, symbol_len) == 0) {
@@ -441,7 +353,7 @@ process_next_token:
 
 void print_keyword_token(Token t) {
 	printf("Keyword: ");
-	for (int i = 0; i < 32; i++) {
+	for (int i = 0; i <  NUM_KEYWORDS; i++) {
 		if (t.data.keyword == keyword_table[i].keyword_name) {
 			char *s = keyword_table[i].keyword_str;
 
@@ -454,7 +366,7 @@ void print_keyword_token(Token t) {
 
 void print_symbol_token(Token t) {
 	printf("Symbol: ");
-	for (int i = 0; i < 45; i++) {
+	for (int i = 0; i < NUM_SYMBOLS; i++) {
 		if (t.data.symbol == symbol_table[i].symbol_type) {
 			char *s = symbol_table[i].symbol_name;
 
@@ -506,7 +418,7 @@ void print_c_file(TokenDArr arr) {
 				putchar(' ');
 				break;
 			case SYMBOL:
-				for (int i = 0; i < 45; i++) {
+				for (int i = 0; i < NUM_SYMBOLS; i++) {
 					if (t.data.symbol == symbol_table[i].symbol_type) {
 						printf("%s ", symbol_table[i].symbol_str);
 					}
@@ -516,7 +428,7 @@ void print_c_file(TokenDArr arr) {
 				}
 				break;
 			case KEYWORD:
-				for (int i = 0; i < 32; i++) {
+				for (int i = 0; i < NUM_KEYWORDS; i++) {
 					if (t.data.keyword == keyword_table[i].keyword_name) {
 						printf("%s ", keyword_table[i].keyword_str);
 					}

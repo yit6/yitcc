@@ -5,8 +5,8 @@ CC = gcc
 CFLAGS = -g -Wall -std=c99 -pedantic
 
 PROGS = yitcc-tok yitcc-parse
-CSOURCE = main.c str_v.c tokenize.c token_d_arr.c parsing.c
-CHEADERS = str_v.h tokenize.h token_d_arr.h parsing.h
+CSOURCE = main.c str_v.c tokenize.c token_d_arr.c parsing.c symbol_table.c
+CHEADERS = str_v.h tokenize.h token_d_arr.h parsing.h symbol_table.h
 COBJS = $(patsubst %.c, %.o, $(CSOURCE))
 
 all: $(PROGS)

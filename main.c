@@ -47,9 +47,9 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
-	fp = fopen("test_parse_rules.txt", "r");
+	fp = fopen("parse_rules.txt", "r");
 	if (!fp) {
-		fprintf(stderr, "Failed to open file\n");
+		fprintf(stderr, "Failed to open rules file\n");
 		exit(1);
 	}
 
@@ -59,9 +59,6 @@ int main(int argc, char **argv) {
 	printf("Tokens (%ld):\n", token_arr.size);
 	for (int i = 0; i < token_arr.size; i++) {
 		stringify_token(token_arr.head[i]);
-		if (token_arr.head[i].type == IDENTIFIER) {
-			free(token_arr.head[i].data.identifier.start);
-		}
 		printf("\n");
 	}
 	printf("\n");
@@ -71,8 +68,15 @@ int main(int argc, char **argv) {
 	if (root != NULL) {
 		print_syntax_tree(root);
 		free_syntax_tree(root);
+	} else {
+		printf("failed to match\n");
 	}
 
+	for (int i = 0; i < token_arr.size; i++) {
+		if (token_arr.head[i].type == IDENTIFIER) {
+			free(token_arr.head[i].data.identifier.start);
+		}
+	}
 	free(token_arr.head);
 	free_rule_d_arr(&rule_arr);
 }

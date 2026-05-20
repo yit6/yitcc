@@ -16,6 +16,7 @@ typedef struct syntaxNode {
 	str_v type;
 	struct syntaxNode **children;
 	uint64_t num_children;
+	Token *token;
 } SyntaxNode;
 
 typedef struct {

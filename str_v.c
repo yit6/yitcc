@@ -68,3 +68,15 @@ uint8_t str_v_eq(str_v a, str_v b) {
 
 	return 1;
 }
+
+uint8_t str_v_eq_no_case(str_v a, str_v b) {
+	if (a.len != b.len) { return 0; }
+	
+	for (int i = 0; i < a.len; i++) {
+		if ((a.start[i]|0x20) != (b.start[i]|0x20)) {
+			return 0;
+		}
+	}
+
+	return 1;
+}

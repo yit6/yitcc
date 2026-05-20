@@ -5,6 +5,7 @@
 
 #include "parsing.h"
 #include "str_v.h"
+#include "symbol_table.h"
 
 RuleDArr create_rule_d_arr() {
 	RuleDArr arr;
@@ -127,6 +128,12 @@ void _print_syntax_tree(SyntaxNode *node, int depth) {
 		printf("| ");
 	}
 	print_str_v(node->type);
+
+	if (node->token != NULL) {
+		printf(": ");
+		stringify_token(*node->token);
+	}
+
 	printf("\n");
 
 	for (int i = 0; i < node->num_children; i++) {
@@ -140,114 +147,161 @@ void print_syntax_tree(SyntaxNode *root) {
 
 uint64_t place;
 
-uint8_t match_terminal(TokenDArr tokens, SyntaxNode *node) {
-	if (str_v_eq(node->type, str_to_str_v("constant"))) {
+uint8_t is_terminal(str_v type) {
+	if (str_v_eq(type, str_to_str_v("constant"))) { return 1; }
+	if (str_v_eq(type, str_to_str_v("identifier"))) { return 1; }
+	if (str_v_eq(type, str_to_str_v("string_lit"))) { return 1; }
+	for (int i = 0; i < NUM_KEYWORDS; i++) {
+		if (str_v_eq_no_case(str_to_str_v(keyword_table[i].keyword_str), type)) {
+			return 1;
+		}
+	}
+	for (int i = 0; i < NUM_SYMBOLS; i++) {
+		if (str_v_eq_no_case(str_to_str_v(symbol_table[i].symbol_name), type)) {
+			return 1;
+		}
+	}
+
+	return 0;
+}
+
+uint8_t match_terminal(TokenDArr tokens, str_v type) {
+	printf("matching terminal: ");
+	print_str_v(type);
+	printf("\n");
+	if (str_v_eq(type, str_to_str_v("constant"))) {
 		if (tokens.head[place].type == CONST_INT || tokens.head[place].type == CONST_FLOAT) {
 			place++;
 			return 1;
 		}
-	} else if (str_v_eq(node->type, str_to_str_v("open_paren"))) {
-		if (tokens.head[place].type == SYMBOL && tokens.head[place].data.symbol == OPEN_PAREN) {
+	}
+	if (str_v_eq(type, str_to_str_v("identifier"))) {
+		if (tokens.head[place].type == IDENTIFIER) {
 			place++;
 			return 1;
 		}
-	} else if (str_v_eq(node->type, str_to_str_v("close_paren"))) {
-		if (tokens.head[place].type == SYMBOL && tokens.head[place].data.symbol == CLOSE_PAREN) {
+	}
+	if (str_v_eq(type, str_to_str_v("string_lit"))) {
+		if (tokens.head[place].type == STRING_LIT) {
 			place++;
 			return 1;
 		}
-	} else if (str_v_eq(node->type, str_to_str_v("plus"))) {
-		if (tokens.head[place].type == SYMBOL && tokens.head[place].data.symbol == PLUS) {
-			place++;
-			return 1;
+	}
+	if (tokens.head[place].type == KEYWORD) {
+		for (int i = 0; i < NUM_KEYWORDS; i++) {
+			if (str_v_eq_no_case(str_to_str_v(keyword_table[i].keyword_str), type)) {
+				if (keyword_table[i].keyword_name == tokens.head[place].data.keyword) {
+					place++;
+					return 1;
+				}
+			}
 		}
-	} else if (str_v_eq(node->type, str_to_str_v("asterisk"))) {
-		if (tokens.head[place].type == SYMBOL && tokens.head[place].data.symbol == ASTERISK) {
-			place++;
-			return 1;
+	}
+
+	if (tokens.head[place].type == SYMBOL) {
+		for (int i = 0; i < NUM_SYMBOLS; i++) {
+			if (str_v_eq_no_case(str_to_str_v(symbol_table[i].symbol_name), type)) {
+				if (symbol_table[i].symbol_type == tokens.head[place].data.symbol) {
+					place++;
+					return 1;
+				}
+			}
 		}
 	}
 
 	return 0;
 }
 
-uint8_t match_token(TokenDArr tokens, RuleDArr rules, SyntaxNode *node, int depth) {
+SyntaxNode *match_token(TokenDArr tokens, RuleDArr rules, str_v type) {
 	if (place >= tokens.size) { return 0; }
 
-	RuleDArr matches = create_rule_d_arr();
+	printf("trying to match type: ");
+	print_str_v(type);
+	printf("\nTokens left:\n");
+
+	for (int i = place; i < tokens.size; i++) {
+		stringify_token(tokens.head[i]);
+		printf("\n");
+	}
+
 	uint64_t starting_place = place;
 
+	if (is_terminal(type)) {
+		printf("terminal type\n");
+		if (match_terminal(tokens, type)) {
+			SyntaxNode *res = (SyntaxNode *) malloc(sizeof(SyntaxNode));
+			res->type = type;
+			res->num_children = 0;
+			res->token = &tokens.head[place-1];
+			printf("terminal matched\n");
+			return res;
+		}
+
+		return NULL;
+	}
+
+	RuleDArr matches = create_rule_d_arr();
 	for (int i = 0; i < rules.size; i++) {
-		if (str_v_eq(rules.head[i].result, node->type)) {
+		if (str_v_eq(rules.head[i].result, type)) {
 			push_rule(&matches, rules.head[i]);
 		}
 	}
 
-	// check if terminal node
-	if (matches.size == 0) {
-
-		uint8_t res = match_terminal(tokens, node);
-		node->num_children = 0;
-
-		free(matches.head);
-		return res;
-	}
-
+	printf("there are %ld matching rules to test\n", matches.size);
 	for (int i = 0; i < matches.size; i++) {
-		place = starting_place;
 		ParsingRule match = matches.head[i];
+		SyntaxNode *node = (SyntaxNode *) malloc(sizeof(SyntaxNode));
+		stringify_rule(match);
+		printf("\n");
 
+		node->type = match.result;
 		node->num_children = 0;
 		node->children = (SyntaxNode **) malloc(sizeof(SyntaxNode *)*match.rule_len);
+		node->token = NULL;
 
-		for (int j = 0; j < match.rule_len; j++) {
-			SyntaxNode *child = (SyntaxNode *) malloc(sizeof(SyntaxNode));
-			node->num_children++;
-			node->children[j] = child;
-			child->type = match.symbols[j];
-			child->num_children = 0;
+		for (int rule_sym = 0; rule_sym < match.rule_len; rule_sym++) {
+			printf("looking for ");
+			print_str_v(match.symbols[rule_sym]);
+			printf("\n");
 
-			if (!match_token(tokens, rules, child, depth+1)) {
-				goto rule_not_match;
+			SyntaxNode *child = match_token(tokens, rules, match.symbols[rule_sym]);
+
+			if (child == NULL) { break; }
+
+			node->children[node->num_children++] = child;
+		}
+
+		if (node->num_children == match.rule_len) {
+			printf("match found\n");
+			if (match.rule_len == 1) {
+				return node->children[0];
 			}
+			return node;
 		}
-		free(matches.head);
-		return 1;
 
-rule_not_match:
-		for (int i = 0; i < node->num_children; i++) {
-			free_syntax_tree(node->children[i]);
-		}
-		free(node->children);
+		free_syntax_tree(node);
+		place = starting_place;
 	}
 
 	free(matches.head);
-	return 0;
+
+	return NULL;
 }
 
 SyntaxNode *match_tokens(TokenDArr tokens, RuleDArr rules) {
 	place = 0;
-	SyntaxNode *root = (SyntaxNode*) malloc(sizeof(SyntaxNode));
+	SyntaxNode *root = match_token(tokens, rules, str_to_str_v("equality_expression"));
 
-	root->type = str_to_str_v("add_expression");
-	uint8_t res = match_token(tokens, rules, root, 0);
-
-	if (res) {
-		printf("matched it!\n");
-		return root;
-	} else {
-		printf("failed to match\n");
-		return NULL;
-	}
+	return root;
 }
 
 void free_syntax_tree(SyntaxNode *node) {
 
-	for (int i = 0; i < node->num_children; i++) {
-		free_syntax_tree(node->children[i]);
-	}
-	
 	if (node->num_children != 0) {
+		for (int i = 0; i < node->num_children; i++) {
+			free_syntax_tree(node->children[i]);
+		}
+
 		free(node->children);
 	}
 
