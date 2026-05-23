@@ -1,9 +1,0 @@
-mult_expression_head = constant;
-
-mult_expression = mult_expression_head, asterisk, mult_expression;
-mult_expression = mult_expression_head;
-
-add_expression_head = mult_expression;
-
-add_expression = add_expression_head, plus, add_expression;
-add_expression = add_expression_head;

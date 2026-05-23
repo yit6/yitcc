@@ -2,7 +2,7 @@
 
 struct {
 	char *keyword_str;
-	keyword_name keyword_name;
+	KeywordName keyword_name;
 } keyword_table[] = {
 	{ "auto",     AUTO     },
 	{ "double",   DOUBLE   },
@@ -41,7 +41,7 @@ struct {
 struct {
 	char *symbol_str;
 	char *symbol_name;
-	symbol_type symbol_type;
+	SymbolType symbol_type;
 } symbol_table[] = {
 	{ "<<=", "LEFT_SHIFT_ASSIGN",  LEFT_SHIFT_ASSIGN  },
 	{ ">>=", "RIGHT_SHIFT_ASSIGN", RIGHT_SHIFT_ASSIGN },
@@ -71,7 +71,7 @@ struct {
 	{ "{",   "OPEN_CURLY",         OPEN_CURLY         },
 	{ "}",   "CLOSE_CURLY",        CLOSE_CURLY        },
 	{ ";",   "SEMI",               SEMI               },
-	{ ",",   "COMA",               COMA               },
+	{ ",",   "COMMA",              COMMA              },
 	{ ".",   "DOT",                DOT                },
 	{ ":",   "COLON",              COLON              },
 	{ "&",   "AMPERSAND",          AMPERSAND          },

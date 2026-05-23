@@ -9,24 +9,31 @@
 
 int main(int argc, char **argv) {
 
-	if (argc < 2) {
-		fprintf(stderr, "No file provided");
-		exit(1);
+	char *file_data;
+	uint64_t f_len = 0;
+
+	if (argc == 2) {
+		FILE *fp = fopen(argv[1], "r");
+		if (!fp) {
+			fprintf(stderr, "Failed to open file \"%s\"\n", argv[1]);
+			exit(1);
+		}
+
+		fseek(fp, 0, SEEK_END);
+		f_len = ftell(fp);
+		rewind(fp);
+
+		file_data = (char *) malloc(f_len);
+		fread(file_data, f_len, 1, fp);
+		fclose(fp);
+	} else {
+		printf("Expression: ");
+		file_data = (char *) malloc(1000);
+		char c;
+		while ((c = getchar()) != EOF && c != '\n') {
+			file_data[f_len++] = c;
+		};
 	}
-
-	FILE *fp = fopen(argv[1], "r");
-	if (!fp) {
-		fprintf(stderr, "Failed to open file \"%s\"\n", argv[1]);
-		exit(1);
-	}
-
-	fseek(fp, 0, SEEK_END);
-	uint64_t f_len = ftell(fp);
-	rewind(fp);
-
-	char *file_data = (char *) malloc(f_len);
-	fread(file_data, f_len, 1, fp);
-	fclose(fp);
 
 	TokenDArr token_arr = tokenize_buffer(file_data, f_len);
 	free(file_data);
@@ -47,14 +54,6 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
-	fp = fopen("parse_rules.txt", "r");
-	if (!fp) {
-		fprintf(stderr, "Failed to open rules file\n");
-		exit(1);
-	}
-
-	RuleDArr rule_arr = rules_from_file(fp);
-	fclose(fp);
 
 	printf("Tokens (%ld):\n", token_arr.size);
 	for (int i = 0; i < token_arr.size; i++) {
@@ -63,9 +62,10 @@ int main(int argc, char **argv) {
 	}
 	printf("\n");
 
-	SyntaxNode *root = match_tokens(token_arr, rule_arr);
+	SyntaxNode *root = match_tokens(token_arr);
 
 	if (root != NULL) {
+		printf("\n\nfound this match:\n");
 		print_syntax_tree(root);
 		free_syntax_tree(root);
 	} else {
@@ -77,6 +77,6 @@ int main(int argc, char **argv) {
 			free(token_arr.head[i].data.identifier.start);
 		}
 	}
+
 	free(token_arr.head);
-	free_rule_d_arr(&rule_arr);
 }

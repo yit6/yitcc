@@ -6,13 +6,13 @@
 
 extern struct {
 	char *keyword_str;
-	keyword_name keyword_name;
+	KeywordName keyword_name;
 } keyword_table[NUM_KEYWORDS];
 
 extern struct {
 	char *symbol_str;
 	char *symbol_name;
-	symbol_type symbol_type;
+	SymbolType symbol_type;
 } symbol_table[NUM_SYMBOLS];
 
 #endif

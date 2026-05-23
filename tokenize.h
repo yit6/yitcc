@@ -38,7 +38,7 @@ typedef enum {
 	IF,
 	STATIC,
 	WHILE,
-} keyword_name;
+} KeywordName;
 
 typedef enum {
 	OPEN_PAREN,
@@ -48,7 +48,7 @@ typedef enum {
 	OPEN_CURLY,
 	CLOSE_CURLY,
 	SEMI,
-	COMA,
+	COMMA,
 	DOT,
 	COLON,
 	INDIRECT_ACCESS,
@@ -86,7 +86,7 @@ typedef enum {
 	BITWISE_AND_ASSIGN,
 	BITWISE_OR_ASSIGN,
 	BITWISE_XOR_ASSIGN,
-} symbol_type;
+} SymbolType;
 
 typedef enum {
 	KEYWORD,
@@ -98,12 +98,12 @@ typedef enum {
 } TokenType;
 
 typedef union {
-	keyword_name keyword;
+	KeywordName keyword;
 	str_v identifier;
 	uint64_t const_int;
 	double const_float;
 	str_v string_lit;
-	symbol_type symbol;
+	SymbolType symbol;
 } TokenData;
 
 typedef struct {
